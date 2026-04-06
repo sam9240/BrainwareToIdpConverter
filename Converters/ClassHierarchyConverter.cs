@@ -10,7 +10,8 @@ namespace BrainwareToIdpConverter.Converters
     public class ClassHierarchyConverter : IConverter
     {
         private SdpProjectWrapper sdpWrapper;
-        private string[] colorCodes = { "blue", "green", "purple", "orange" };
+        // Note: This class is not thread-safe due to mutable colorIndex field
+        private static readonly string[] colorCodes = { "blue", "green", "purple", "orange" };
         private int colorIndex = 0;
 
         public ClassHierarchyConverter()
@@ -40,15 +41,19 @@ namespace BrainwareToIdpConverter.Converters
         {
             var rootNodes = new List<BrainwareClassNode>();
             var allClassNames = sdpWrapper.GetAllClassNames(sdpProject);
+            var processedClasses = new HashSet<string>();
 
             Logger.Verbose($"Found {allClassNames.Count} total classes in SDP");
 
-            // Build tree by finding roots and their descendants
+            // Build tree by processing only unprocessed classes
             foreach (var className in allClassNames)
             {
+                if (processedClasses.Contains(className))
+                    continue;
+
                 try
                 {
-                    var node = BuildNodeRecursive(sdpProject, className, null, 0);
+                    var node = BuildNodeRecursive(sdpProject, className, null, 0, processedClasses);
                     if (node.Parent == null) // Root node
                     {
                         rootNodes.Add(node);
@@ -63,8 +68,11 @@ namespace BrainwareToIdpConverter.Converters
             return rootNodes;
         }
 
-        private BrainwareClassNode BuildNodeRecursive(SCBCdrProject sdpProject, string className, BrainwareClassNode parent, int level)
+        private BrainwareClassNode BuildNodeRecursive(SCBCdrProject sdpProject, string className, BrainwareClassNode parent, int level, HashSet<string> processedClasses)
         {
+            // Mark as processed immediately
+            processedClasses.Add(className);
+
             var node = new BrainwareClassNode
             {
                 Name = className,
@@ -90,8 +98,11 @@ namespace BrainwareToIdpConverter.Converters
                 var subClasses = sdpWrapper.GetSubClasses(sdpProject, className);
                 foreach (var subClassName in subClasses)
                 {
-                    var childNode = BuildNodeRecursive(sdpProject, subClassName, node, level + 1);
-                    node.Children.Add(childNode);
+                    if (!processedClasses.Contains(subClassName))
+                    {
+                        var childNode = BuildNodeRecursive(sdpProject, subClassName, node, level + 1, processedClasses);
+                        node.Children.Add(childNode);
+                    }
                 }
             }
             catch (Exception ex)
@@ -130,18 +141,16 @@ namespace BrainwareToIdpConverter.Converters
         {
             foreach (var child in node.Children)
             {
-                // Add level 1 children as-is
-                if (child.Level == 1)
-                {
-                    flattenedList.Add(child);
-                    Logger.Verbose($"Added level 1 class: {child.Name}");
-                }
+                // Add all children (level 1 as-is, level 2+ with flattened names)
+                flattenedList.Add(child);
 
-                // Add level 2+ children with flattened names
                 if (child.Level >= 2)
                 {
-                    flattenedList.Add(child);
                     Logger.Verbose($"Added flattened class: {child.GetFlattenedName()} (original: {child.OriginalPath})");
+                }
+                else
+                {
+                    Logger.Verbose($"Added level {child.Level} class: {child.Name}");
                 }
 
                 // Recurse to descendants
@@ -153,7 +162,19 @@ namespace BrainwareToIdpConverter.Converters
         {
             foreach (var classNode in flattenedClasses)
             {
+                if (classNode == null)
+                {
+                    Logger.Warning("Encountered null class node, skipping");
+                    continue;
+                }
+
                 string className = classNode.GetFlattenedName();
+                if (string.IsNullOrEmpty(className))
+                {
+                    Logger.Warning($"Class node has no name, skipping");
+                    continue;
+                }
+
                 string classId = DeterministicIdGenerator.GenerateId(projectName, "class", className);
 
                 var classDefinition = new DocumentClassDefinition
