@@ -8,11 +8,6 @@
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
 
-  <ItemGroup>
-    <!-- Use built-in System.Text.Json or add Newtonsoft if preferred -->
-    <PackageReference Include="System.Text.Json" Version="10.0.0" />
-  </ItemGroup>
-
   <ItemGroup Condition="'$(MSBuildRuntimeType)' != 'Core'">
     <COMReference Include="SCBCdrPROJLib">
       <Guid>{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}</Guid>
