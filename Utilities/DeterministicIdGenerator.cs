@@ -6,7 +6,7 @@ namespace BrainwareToIdpConverter.Utilities
 {
     public static class DeterministicIdGenerator
     {
-        // Namespace GUID for project (can be any fixed GUID)
+        // RFC 4122 Appendix C: DNS namespace UUID (standard for name-based UUID generation)
         private static readonly Guid NamespaceGuid = new Guid("6ba7b810-9dad-11d1-80b4-00c04fd430c8");
 
         /// <summary>
@@ -55,7 +55,7 @@ namespace BrainwareToIdpConverter.Utilities
         public static string GenerateProjectKey(string projectName)
         {
             string key = projectName.ToLower().Replace(" ", "-").Replace("_", "-");
-            // Add random suffix for uniqueness
+            // Add deterministic suffix for uniqueness
             string suffix = GenerateDeterministicGuid(projectName).Substring(0, 5);
             return $"{key}-{suffix}";
         }
