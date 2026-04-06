@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -8,8 +8,12 @@
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
 
-  <!-- COM Reference will be configured when the actual COM library is registered -->
-  <!-- <ItemGroup>
+  <ItemGroup>
+    <!-- Use built-in System.Text.Json or add Newtonsoft if preferred -->
+    <PackageReference Include="System.Text.Json" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MSBuildRuntimeType)' != 'Core'">
     <COMReference Include="SCBCdrPROJLib">
       <Guid>{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}</Guid>
       <VersionMajor>1</VersionMajor>
@@ -19,15 +23,14 @@
       <Isolated>False</Isolated>
       <EmbedInteropTypes>True</EmbedInteropTypes>
     </COMReference>
-  </ItemGroup> -->
+  </ItemGroup>
 
-  <!-- Linked files will be included once COM library is registered -->
-  <!-- <ItemGroup>
+  <ItemGroup Condition="'$(MSBuildRuntimeType)' != 'Core'">
     <Compile Include="..\..\TFS_Workspace\IntelligentCaptureApplicationLibrary\Installers\InvoicesInstaller\Dev\InvoiceBA\ProjectFileUpgrade\ProjectFileUtil.cs">
       <Link>Utilities\ProjectFileUtil.cs</Link>
     </Compile>
     <Compile Include="..\..\TFS_Workspace\IntelligentCaptureApplicationLibrary\Installers\InvoicesInstaller\Dev\InvoiceBA\ProjectFileUpgrade\IProjectFileUtil.cs">
       <Link>Utilities\IProjectFileUtil.cs</Link>
     </Compile>
-  </ItemGroup> -->
+  </ItemGroup>
 </Project>
