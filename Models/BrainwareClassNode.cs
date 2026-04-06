@@ -20,15 +20,22 @@ namespace BrainwareToIdpConverter.Models
         /// </summary>
         public string GetFlattenedName()
         {
+            // For level 0-1: return Name as-is
+            // For level 2+: return underscore-concatenated path
             if (Level <= 1)
-                return Name;
+            {
+                return Name ?? string.Empty;
+            }
 
             // Build path from root to current node
             var pathParts = new List<string>();
             var current = this;
             while (current != null)
             {
-                pathParts.Insert(0, current.Name);
+                if (!string.IsNullOrEmpty(current.Name))
+                {
+                    pathParts.Insert(0, current.Name);
+                }
                 current = current.Parent;
             }
 
@@ -55,7 +62,7 @@ namespace BrainwareToIdpConverter.Models
             int order = 0;
             foreach (var node in pathNodes)
             {
-                foreach (var fieldName in node.FieldNames)
+                foreach (var fieldName in node.FieldNames ?? new List<string>())
                 {
                     if (!allFields.ContainsKey(fieldName))
                     {
@@ -74,12 +81,21 @@ namespace BrainwareToIdpConverter.Models
         public List<BrainwareClassNode> GetAllDescendants()
         {
             var descendants = new List<BrainwareClassNode>();
-            foreach (var child in Children)
-            {
-                descendants.Add(child);
-                descendants.AddRange(child.GetAllDescendants());
-            }
+            var visited = new HashSet<BrainwareClassNode>();
+            CollectDescendants(this, descendants, visited);
             return descendants;
+        }
+
+        private void CollectDescendants(BrainwareClassNode node, List<BrainwareClassNode> descendants, HashSet<BrainwareClassNode> visited)
+        {
+            foreach (var child in node.Children)
+            {
+                if (visited.Add(child)) // Returns false if already visited
+                {
+                    descendants.Add(child);
+                    CollectDescendants(child, descendants, visited);
+                }
+            }
         }
 
         /// <summary>
