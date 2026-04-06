@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>BrainwareToIdpConverter</RootNamespace>
+    <EnableComHosting>true</EnableComHosting>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <!-- COM Reference will be configured when the actual COM library is registered -->
+  <!-- <ItemGroup>
+    <COMReference Include="SCBCdrPROJLib">
+      <Guid>{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}</Guid>
+      <VersionMajor>1</VersionMajor>
+      <VersionMinor>0</VersionMinor>
+      <Lcid>0</Lcid>
+      <WrapperTool>tlbimp</WrapperTool>
+      <Isolated>False</Isolated>
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </COMReference>
+  </ItemGroup> -->
+
+  <!-- Linked files will be included once COM library is registered -->
+  <!-- <ItemGroup>
+    <Compile Include="..\..\TFS_Workspace\IntelligentCaptureApplicationLibrary\Installers\InvoicesInstaller\Dev\InvoiceBA\ProjectFileUpgrade\ProjectFileUtil.cs">
+      <Link>Utilities\ProjectFileUtil.cs</Link>
+    </Compile>
+    <Compile Include="..\..\TFS_Workspace\IntelligentCaptureApplicationLibrary\Installers\InvoicesInstaller\Dev\InvoiceBA\ProjectFileUpgrade\IProjectFileUtil.cs">
+      <Link>Utilities\IProjectFileUtil.cs</Link>
+    </Compile>
+  </ItemGroup> -->
+</Project>
