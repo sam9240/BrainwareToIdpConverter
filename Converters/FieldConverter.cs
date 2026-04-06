@@ -67,8 +67,9 @@ namespace BrainwareToIdpConverter.Converters
             {
                 node.FieldNames = sdpWrapper.GetFieldNames(sdpProject, className);
             }
-            catch
+            catch (Exception ex)
             {
+                Logger.Verbose($"No fields found for class {className}: {ex.Message}");
                 node.FieldNames = new List<string>();
             }
 
@@ -82,8 +83,9 @@ namespace BrainwareToIdpConverter.Converters
                     node.Children.Add(childNode);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                Logger.Verbose($"No subclasses found for class {className}: {ex.Message}");
                 // No children
             }
 
@@ -101,9 +103,21 @@ namespace BrainwareToIdpConverter.Converters
             }
 
             var classNode = classNodeCache[className];
+            if (classNode == null)
+            {
+                Logger.Warning($"Class node for {className} is null, skipping fields");
+                return;
+            }
+
             var inheritedFields = classNode.GetInheritedFields();
 
             Logger.Verbose($"Class {className} has {inheritedFields.Count} inherited fields");
+
+            if (inheritedFields.Count == 0)
+            {
+                Logger.Verbose($"Class {className} has no fields, skipping");
+                return;
+            }
 
             var fieldDefinitions = new List<FieldDefinition>();
 
@@ -138,7 +152,8 @@ namespace BrainwareToIdpConverter.Converters
         private string GenerateFormModelKey(string className)
         {
             string key = className.ToLower().Replace("_", "-");
-            string suffix = DeterministicIdGenerator.GenerateId("formmodel", "key", className).Substring(0, 5);
+            string idString = DeterministicIdGenerator.GenerateId("formmodel", "key", className);
+            string suffix = idString.Length >= 5 ? idString.Substring(0, 5) : idString;
             return $"{key}-{suffix}";
         }
     }
