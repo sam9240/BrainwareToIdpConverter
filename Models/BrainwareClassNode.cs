@@ -23,10 +23,10 @@ namespace BrainwareToIdpConverter.Models
             if (Level <= 1)
                 return Name;
 
-            // Build path from root to this node (excluding root)
+            // Build path from root to current node
             var pathParts = new List<string>();
             var current = this;
-            while (current != null && current.Level > 0)
+            while (current != null)
             {
                 pathParts.Insert(0, current.Name);
                 current = current.Parent;
