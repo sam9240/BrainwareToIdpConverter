@@ -33,3 +33,10 @@ Thumbs.db
 *.tmp
 *.log
 publish/
+
+# Generated output files
+*-output.json
+test-*.json
+
+# Presentation doc
+Hackathon_Presentation_BrainwareToIdpConverter.doc

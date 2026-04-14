@@ -148,7 +148,7 @@ BrainwareToIdpConverter.exe C:\Samples\Invoice.sdp demo-output.json --verbose
 
 ### Requirements
 - Windows OS (x64)
-- .NET 10 Runtime or higher
+- .NET Framework 4.8
 - Brainware SDK (SCBCdrPROJLib) installed
 
 ### Installation

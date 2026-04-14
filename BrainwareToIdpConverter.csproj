@@ -1,31 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
     <RootNamespace>BrainwareToIdpConverter</RootNamespace>
     <EnableComHosting>true</EnableComHosting>
-    <PlatformTarget>x64</PlatformTarget>
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>x86;AnyCPU</Platforms>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(MSBuildRuntimeType)' != 'Core'">
-    <COMReference Include="SCBCdrPROJLib">
-      <Guid>{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}</Guid>
-      <VersionMajor>1</VersionMajor>
-      <VersionMinor>0</VersionMinor>
-      <Lcid>0</Lcid>
-      <WrapperTool>tlbimp</WrapperTool>
-      <Isolated>False</Isolated>
-      <EmbedInteropTypes>True</EmbedInteropTypes>
-    </COMReference>
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(MSBuildRuntimeType)' != 'Core'">
-    <Compile Include="..\..\TFS_Workspace\IntelligentCaptureApplicationLibrary\Installers\InvoicesInstaller\Dev\InvoiceBA\ProjectFileUpgrade\ProjectFileUtil.cs">
-      <Link>Utilities\ProjectFileUtil.cs</Link>
-    </Compile>
-    <Compile Include="..\..\TFS_Workspace\IntelligentCaptureApplicationLibrary\Installers\InvoicesInstaller\Dev\InvoiceBA\ProjectFileUpgrade\IProjectFileUtil.cs">
-      <Link>Utilities\IProjectFileUtil.cs</Link>
-    </Compile>
+  <ItemGroup>
+    <Reference Include="SCBCdrPROJLib">
+      <HintPath>..\..\BAE\Brainware Administration Experience\SolutionItems\SCBCdrPROJLib.dll</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>

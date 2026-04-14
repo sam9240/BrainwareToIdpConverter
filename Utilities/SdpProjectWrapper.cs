@@ -114,6 +114,30 @@ namespace BrainwareToIdpConverter.Utilities
         }
 
         /// <summary>
+        /// Get only direct (immediate) child classes for a specific class
+        /// </summary>
+        public List<string> GetDirectSubClasses(SCBCdrProject project, string className)
+        {
+            if (project == null)
+            {
+                throw new ArgumentNullException(nameof(project));
+            }
+            if (string.IsNullOrWhiteSpace(className))
+            {
+                throw new ArgumentException("Class name cannot be null or empty", nameof(className));
+            }
+
+            try
+            {
+                return projectFileUtil.GetDirectSubClasses(project, className);
+            }
+            catch (Exception ex)
+            {
+                throw new ConversionException($"Failed to retrieve direct subclasses for class: {className}", ex);
+            }
+        }
+
+        /// <summary>
         /// Get WinWrap script for a class (for Phase B)
         /// </summary>
         public string GetScriptPage(SCBCdrProject project, string className)

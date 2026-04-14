@@ -134,6 +134,12 @@ namespace BrainwareToIdpConverter
             catch (SdpLoadException ex)
             {
                 Logger.Error($"Failed to load SDP file: {ex.Message}");
+                if (ex.InnerException != null)
+                {
+                    Logger.Error($"Inner exception: {ex.InnerException.Message}");
+                    Logger.Verbose($"Inner exception type: {ex.InnerException.GetType().FullName}");
+                    Logger.Verbose($"Inner exception stack trace: {ex.InnerException.StackTrace}");
+                }
                 return 1;
             }
             catch (ConversionException ex)

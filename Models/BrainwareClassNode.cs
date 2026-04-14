@@ -21,16 +21,17 @@ namespace BrainwareToIdpConverter.Models
         public string GetFlattenedName()
         {
             // For level 0-1: return Name as-is
-            // For level 2+: return underscore-concatenated path
+            // For level 2+: return underscore-concatenated path from level 1 ancestor
+            // (exclude root since parentClassId already captures the root relationship)
             if (Level <= 1)
             {
                 return Name ?? string.Empty;
             }
 
-            // Build path from root to current node
+            // Build path from level 1 ancestor to current node (exclude root)
             var pathParts = new List<string>();
             var current = this;
-            while (current != null)
+            while (current != null && current.Level >= 1)
             {
                 if (!string.IsNullOrEmpty(current.Name))
                 {

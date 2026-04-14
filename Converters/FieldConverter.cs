@@ -36,25 +36,53 @@ namespace BrainwareToIdpConverter.Converters
 
         private void BuildClassNodeCache(SCBCdrProject sdpProject, IdpConfig idpConfig)
         {
-            // Rebuild the class tree to get inheritance information
             var allClassNames = sdpWrapper.GetAllClassNames(sdpProject);
+
+            // Step 1: Discover direct parent-child relationships
+            var directChildrenMap = new Dictionary<string, List<string>>();
+            var allChildClassNames = new HashSet<string>();
 
             foreach (var className in allClassNames)
             {
                 try
                 {
-                    var node = BuildClassNode(sdpProject, className);
-                    classNodeCache[node.GetFlattenedName()] = node;
+                    var directChildren = sdpWrapper.GetDirectSubClasses(sdpProject, className);
+                    directChildrenMap[className] = directChildren;
+                    foreach (var child in directChildren)
+                    {
+                        allChildClassNames.Add(child);
+                    }
                 }
                 catch (Exception ex)
                 {
-                    Logger.Warning($"Failed to build node for class {className}: {ex.Message}");
+                    Logger.Warning($"Failed to get subclasses for {className}: {ex.Message}");
+                    directChildrenMap[className] = new List<string>();
+                }
+            }
+
+            // Step 2: Identify root classes (not a child of any other class)
+            var rootClassNames = allClassNames.Where(c => !allChildClassNames.Contains(c)).ToList();
+
+            // Step 3: Build tree from roots and cache all nodes
+            var processedClasses = new HashSet<string>();
+            foreach (var rootName in rootClassNames)
+            {
+                try
+                {
+                    var node = BuildClassNode(sdpProject, rootName, null, 0, processedClasses, directChildrenMap);
+                    CacheNodeRecursive(node);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Warning($"Failed to build node for class {rootName}: {ex.Message}");
                 }
             }
         }
 
-        private BrainwareClassNode BuildClassNode(SCBCdrProject sdpProject, string className, BrainwareClassNode parent = null, int level = 0)
+        private BrainwareClassNode BuildClassNode(SCBCdrProject sdpProject, string className, BrainwareClassNode parent, int level, HashSet<string> processedClasses, Dictionary<string, List<string>> directChildrenMap)
         {
+            processedClasses.Add(className);
+
             var node = new BrainwareClassNode
             {
                 Name = className,
@@ -73,23 +101,38 @@ namespace BrainwareToIdpConverter.Converters
                 node.FieldNames = new List<string>();
             }
 
-            // Get children
-            try
+            // Get direct children from pre-built map
+            if (directChildrenMap.ContainsKey(className))
             {
-                var subClasses = sdpWrapper.GetSubClasses(sdpProject, className);
-                foreach (var subClassName in subClasses)
+                foreach (var childName in directChildrenMap[className])
                 {
-                    var childNode = BuildClassNode(sdpProject, subClassName, node, level + 1);
-                    node.Children.Add(childNode);
+                    if (!processedClasses.Contains(childName))
+                    {
+                        var childNode = BuildClassNode(sdpProject, childName, node, level + 1, processedClasses, directChildrenMap);
+                        node.Children.Add(childNode);
+                    }
                 }
-            }
-            catch (Exception ex)
-            {
-                Logger.Verbose($"No subclasses found for class {className}: {ex.Message}");
-                // No children
             }
 
             return node;
+        }
+
+        private void CacheNodeRecursive(BrainwareClassNode node)
+        {
+            // Cache by original name
+            classNodeCache[node.Name] = node;
+
+            // Also cache by flattened name for level 2+ classes
+            if (node.NeedsFlattening())
+            {
+                string flattenedName = node.GetFlattenedName();
+                classNodeCache[flattenedName] = node;
+            }
+
+            foreach (var child in node.Children)
+            {
+                CacheNodeRecursive(child);
+            }
         }
 
         private void CreateFieldDefinitions(DocumentClassDefinition classDefinition, IdpConfig idpConfig, string projectName, SCBCdrProject sdpProject)

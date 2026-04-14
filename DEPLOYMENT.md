@@ -3,14 +3,14 @@
 ## Prerequisites
 
 1. Windows OS
-2. .NET 10 Runtime or higher
+2. .NET Framework 4.8
 3. Brainware SDK installed and registered (SCBCdrPROJLib)
 
 ## Installation
 
 1. Extract `BrainwareToIdpConverter-v1.0.zip` to desired location (e.g., `C:\Tools\BrainwareToIdpConverter`)
 2. Verify prerequisites are met:
-   - Run `dotnet --version` to check .NET installation (should be 10.0 or higher)
+   - Verify .NET Framework 4.8 is installed (check via Control Panel > Programs > Turn Windows features on or off > .NET Framework 4.8)
    - Verify Brainware SDK is registered
 3. Run test conversion to verify setup
 
@@ -68,8 +68,8 @@ Expected output:
 ## Troubleshooting
 
 ### "The application requires .NET Runtime"
-- Install .NET 10 Runtime from: https://dotnet.microsoft.com/download
-- Or install .NET 10 SDK for development purposes
+- Install .NET Framework 4.8 Runtime from: https://dotnet.microsoft.com/download/dotnet-framework/net48
+- .NET Framework 4.8 is required for full COM interop support with the Brainware SDK
 
 ### "SDP file not found"
 - Verify the input path is correct
@@ -90,7 +90,7 @@ Expected output:
 
 ## Technical Details
 
-- **Framework**: .NET 10
+- **Framework**: .NET Framework 4.8
 - **Platform**: Windows x64
 - **Dependencies**: Brainware SDK (SCBCdrPROJLib), System.Text.Json
 - **Deployment Type**: Framework-dependent (requires .NET Runtime)

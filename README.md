@@ -116,7 +116,7 @@ Output includes:
 ## Requirements
 
 - **Operating System:** Windows
-- **.NET:** 10 or higher
+- **.NET Framework:** 4.8 (required for COM interop support)
 - **Dependencies:**
   - Brainware SDK (SCBCdrPROJLib) must be installed
   - System.Text.Json (built-in)

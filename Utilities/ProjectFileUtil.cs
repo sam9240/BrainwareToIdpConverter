@@ -5,75 +5,141 @@ using SCBCdrPROJLib;
 namespace InvoiceBA.ProjectFileUpgrade
 {
     /// <summary>
-    /// Stub implementation of ProjectFileUtil for development/testing
-    /// In production, this would interact with the actual Brainware COM library
-    /// All methods throw NotImplementedException as they require the COM library
+    /// Minimal implementation of ProjectFileUtil for BrainwareToIdpConverter
+    /// Only includes methods required for conversion - no BTE or advanced features
     /// </summary>
     public class ProjectFileUtil : IProjectFileUtil
     {
         /// <summary>
-        /// Load a Brainware Cedar project file
+        /// Load cedar project file from a specified path
         /// </summary>
-        /// <remarks>
-        /// STUB: In production, this would call the Brainware COM library to load the .SDP file
-        /// </remarks>
-        public SCBCdrProject Get_LoadCedarProject(string filePath, CdrLoadMode loadMode)
+        public SCBCdrProject Get_LoadCedarProject(string path, SCBCdrPROJLib.CdrLoadMode cdrLoad)
         {
-            throw new NotImplementedException(
-                "COM library not available - stub implementation. " +
-                "In production, this would load the Brainware SDP project file using the COM library.");
+            try
+            {
+                SCBCdrProject cedarProject = new SCBCdrProject();
+                cedarProject.LoadEx(path, cdrLoad);
+                return cedarProject;
+            }
+            catch (Exception e)
+            {
+                throw new Exception("Failed to load cedar project from path : " + path + ". Error : " + e.Message);
+            }
         }
 
         /// <summary>
-        /// Get all root class names from the project
+        /// Get the list of all classes from a project file
         /// </summary>
-        /// <remarks>
-        /// STUB: In production, this would extract class names from the loaded project
-        /// </remarks>
-        public List<string> GetAllClassNames(SCBCdrProject project)
+        public List<string> GetAllClassNames(SCBCdrProject projectFile)
         {
-            throw new NotImplementedException(
-                "COM library not available - stub implementation. " +
-                "In production, this would retrieve all class names from the Brainware project.");
-        }
-
-        /// <summary>
-        /// Get all field names for a specific class
-        /// </summary>
-        /// <remarks>
-        /// STUB: In production, this would extract field definitions from the class
-        /// </remarks>
-        public List<string> GetAllFieldNames(SCBCdrProject project, string className)
-        {
-            throw new NotImplementedException(
-                "COM library not available - stub implementation. " +
-                $"In production, this would retrieve field names for class '{className}'.");
+            List<string> classNames = new List<string>();
+            try
+            {
+                int count = projectFile.AllClasses.Count;
+                for (int i = 1; i <= count; i++)
+                {
+                    classNames.Add(projectFile.AllClasses.ItemName[i]);
+                }
+                return classNames;
+            }
+            catch (Exception e)
+            {
+                throw new Exception("Failed to retrieve all the class name from the project file. Error : " + e.Message);
+            }
         }
 
         /// <summary>
         /// Get all subclasses (derived classes) for a specific class
         /// </summary>
-        /// <remarks>
-        /// STUB: In production, this would traverse the class hierarchy
-        /// </remarks>
-        public List<string> GetAllSubClassses(SCBCdrProject project, string className)
+        public List<string> GetAllSubClassses(SCBCdrProject projectFile, string classname)
         {
-            throw new NotImplementedException(
-                "COM library not available - stub implementation. " +
-                $"In production, this would retrieve subclasses for class '{className}'.");
+            List<string> derivedclasses = new List<string>();
+            try
+            {
+                SCBCdrDocClass docClass = projectFile.AllClasses.ItemByName[classname];
+                Stack<SCBCdrDocClass> stack = new Stack<SCBCdrDocClass>();
+                stack.Push(docClass);
+                while (stack.Count > 0)
+                {
+                    SCBCdrDocClass topdocclass = stack.Pop();
+                    int count = topdocclass.DerivedDocClasses.Count;
+                    for (int i = 1; i <= count; i++)
+                    {
+                        derivedclasses.Add(topdocclass.DerivedDocClasses.ItemName[i]);
+                        stack.Push(topdocclass.DerivedDocClasses.Item[i]);
+                    }
+                }
+                return derivedclasses;
+            }
+            catch (Exception e)
+            {
+                throw new Exception("Failed to retrieve all the derived classes from the parent class " + classname + ". Error : " + e.Message);
+            }
         }
 
         /// <summary>
-        /// Get the WinWrap script content for a specific class
+        /// Get the list of all the fields from a specific class
         /// </summary>
-        /// <remarks>
-        /// STUB: In production, this would extract the WinWrap Basic script from the class
-        /// </remarks>
-        public string GetScriptPage(SCBCdrProject project, string className)
+        public List<string> GetAllFieldNames(SCBCdrProject projectFile, string className)
         {
-            throw new NotImplementedException(
-                "COM library not available - stub implementation. " +
-                $"In production, this would retrieve the script for class '{className}'.");
+            try
+            {
+                List<string> fieldNames = new List<string>();
+                SCBCdrDocClass tempDocClass = projectFile.AllClasses.ItemByName[className];
+                int count = tempDocClass.Fields.Count;
+                for (int i = 1; i <= count; i++)
+                {
+                    fieldNames.Add(tempDocClass.Fields.ItemName[i]);
+                }
+                return fieldNames;
+            }
+            catch (Exception e)
+            {
+                throw new Exception("Failed to retrieve all the fields from class : " + className + ". Error : " + e.Message);
+            }
+        }
+
+        /// <summary>
+        /// Get only direct (immediate) child classes for a specific class
+        /// Unlike GetAllSubClassses which traverses all descendants via DFS,
+        /// this returns only the immediate DerivedDocClasses
+        /// </summary>
+        public List<string> GetDirectSubClasses(SCBCdrProject projectFile, string classname)
+        {
+            List<string> directChildren = new List<string>();
+            try
+            {
+                SCBCdrDocClass docClass = projectFile.AllClasses.ItemByName[classname];
+                int count = docClass.DerivedDocClasses.Count;
+                for (int i = 1; i <= count; i++)
+                {
+                    directChildren.Add(docClass.DerivedDocClasses.ItemName[i]);
+                }
+                return directChildren;
+            }
+            catch (Exception e)
+            {
+                throw new Exception("Failed to retrieve direct subclasses from class " + classname + ". Error : " + e.Message);
+            }
+        }
+
+        /// <summary>
+        /// Get winwrap script code from a specific class.
+        /// To get project level script, classname should be NULL
+        /// </summary>
+        public string GetScriptPage(SCBCdrProject sourceCedarProject, string classname)
+        {
+            try
+            {
+                string classLevelScriptPage = "";
+                SCBCdrScriptAccess sCBCdrScriptAccess = (SCBCdrScriptAccess)sourceCedarProject;
+                sCBCdrScriptAccess.GetPageCode(classname, ref classLevelScriptPage);
+                return classLevelScriptPage;
+            }
+            catch (Exception e)
+            {
+                throw new Exception("Failed to get winwrap scripts from the class " + classname + ". Error : " + e.Message);
+            }
         }
     }
 }

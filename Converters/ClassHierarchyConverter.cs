@@ -41,36 +41,55 @@ namespace BrainwareToIdpConverter.Converters
         {
             var rootNodes = new List<BrainwareClassNode>();
             var allClassNames = sdpWrapper.GetAllClassNames(sdpProject);
-            var processedClasses = new HashSet<string>();
 
             Logger.Verbose($"Found {allClassNames.Count} total classes in SDP");
 
-            // Build tree by processing only unprocessed classes
+            // Step 1: Discover direct parent-child relationships
+            var directChildrenMap = new Dictionary<string, List<string>>();
+            var allChildClassNames = new HashSet<string>();
+
             foreach (var className in allClassNames)
             {
-                if (processedClasses.Contains(className))
-                    continue;
-
                 try
                 {
-                    var node = BuildNodeRecursive(sdpProject, className, null, 0, processedClasses);
-                    if (node.Parent == null) // Root node
+                    var directChildren = sdpWrapper.GetDirectSubClasses(sdpProject, className);
+                    directChildrenMap[className] = directChildren;
+                    foreach (var child in directChildren)
                     {
-                        rootNodes.Add(node);
+                        allChildClassNames.Add(child);
                     }
                 }
                 catch (Exception ex)
                 {
-                    Logger.Warning($"Skipping class {className}: {ex.Message}");
+                    Logger.Warning($"Failed to get subclasses for {className}: {ex.Message}");
+                    directChildrenMap[className] = new List<string>();
+                }
+            }
+
+            // Step 2: Identify root classes (classes that are not a child of any other class)
+            var rootClassNames = allClassNames.Where(c => !allChildClassNames.Contains(c)).ToList();
+            Logger.Verbose($"Identified {rootClassNames.Count} root classes");
+
+            // Step 3: Build tree starting from roots only
+            var processedClasses = new HashSet<string>();
+            foreach (var rootName in rootClassNames)
+            {
+                try
+                {
+                    var node = BuildNodeRecursive(sdpProject, rootName, null, 0, processedClasses, directChildrenMap);
+                    rootNodes.Add(node);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Warning($"Skipping class {rootName}: {ex.Message}");
                 }
             }
 
             return rootNodes;
         }
 
-        private BrainwareClassNode BuildNodeRecursive(SCBCdrProject sdpProject, string className, BrainwareClassNode parent, int level, HashSet<string> processedClasses)
+        private BrainwareClassNode BuildNodeRecursive(SCBCdrProject sdpProject, string className, BrainwareClassNode parent, int level, HashSet<string> processedClasses, Dictionary<string, List<string>> directChildrenMap)
         {
-            // Mark as processed immediately
             processedClasses.Add(className);
 
             var node = new BrainwareClassNode
@@ -92,22 +111,17 @@ namespace BrainwareToIdpConverter.Converters
                 Logger.Warning($"Failed to get fields for {className}: {ex.Message}");
             }
 
-            // Get child classes
-            try
+            // Get direct child classes from pre-built map
+            if (directChildrenMap.ContainsKey(className))
             {
-                var subClasses = sdpWrapper.GetSubClasses(sdpProject, className);
-                foreach (var subClassName in subClasses)
+                foreach (var childName in directChildrenMap[className])
                 {
-                    if (!processedClasses.Contains(subClassName))
+                    if (!processedClasses.Contains(childName))
                     {
-                        var childNode = BuildNodeRecursive(sdpProject, subClassName, node, level + 1, processedClasses);
+                        var childNode = BuildNodeRecursive(sdpProject, childName, node, level + 1, processedClasses, directChildrenMap);
                         node.Children.Add(childNode);
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                Logger.Warning($"Failed to get subclasses for {className}: {ex.Message}");
             }
 
             return node;
@@ -130,7 +144,7 @@ namespace BrainwareToIdpConverter.Converters
                 flattenedClasses.Add(root);
                 Logger.Verbose($"Added root class: {root.Name}");
 
-                // Process children
+                // Process children (only level 1 - IDP supports max 2-level hierarchy)
                 FlattenNodeRecursive(root, flattenedClasses);
             }
 
@@ -141,25 +155,28 @@ namespace BrainwareToIdpConverter.Converters
         {
             foreach (var child in node.Children)
             {
-                // Add all children (level 1 as-is, level 2+ with flattened names)
                 flattenedList.Add(child);
 
-                if (child.Level >= 2)
+                if (child.Level == 1)
                 {
-                    Logger.Verbose($"Added flattened class: {child.GetFlattenedName()} (original: {child.OriginalPath})");
+                    Logger.Verbose($"Added child class: {child.Name} (parent: {node.Name})");
                 }
-                else
+                else if (child.Level >= 2)
                 {
-                    Logger.Verbose($"Added level {child.Level} class: {child.Name}");
+                    // Level 2+ classes are flattened: promoted to child of root with concatenated name
+                    Logger.Verbose($"Added flattened class: {child.GetFlattenedName()} (originally level {child.Level}, promoted to child of root)");
                 }
 
-                // Recurse to descendants
+                // Recurse to process deeper levels
                 FlattenNodeRecursive(child, flattenedList);
             }
         }
 
         private void CreateClassDefinitions(List<BrainwareClassNode> flattenedClasses, IdpConfig idpConfig, string projectName)
         {
+            // First pass: create all class definitions and store their IDs
+            var classIdMap = new Dictionary<string, string>();
+
             foreach (var classNode in flattenedClasses)
             {
                 if (classNode == null)
@@ -176,9 +193,36 @@ namespace BrainwareToIdpConverter.Converters
                 }
 
                 string classId = DeterministicIdGenerator.GenerateId(projectName, "class", className);
+                classIdMap[className] = classId;
+            }
+
+            // Second pass: create class definitions with parent references
+            foreach (var classNode in flattenedClasses)
+            {
+                if (classNode == null || string.IsNullOrEmpty(classNode.GetFlattenedName()))
+                    continue;
+
+                string className = classNode.GetFlattenedName();
+                string classId = classIdMap[className];
+
+                // Determine parent class ID
+                // Level 1: parent is the direct parent (root)
+                // Level 2+: parent is the root ancestor (flattened to be child of root)
+                string parentClassId = null;
+                if (classNode.Level >= 1 && classNode.Parent != null)
+                {
+                    var rootAncestor = GetRootAncestor(classNode);
+                    string rootName = rootAncestor.GetFlattenedName();
+                    if (classIdMap.ContainsKey(rootName))
+                    {
+                        parentClassId = classIdMap[rootName];
+                        Logger.Verbose($"Class {className} has parent: {rootName} (ID: {parentClassId})");
+                    }
+                }
 
                 var classDefinition = new DocumentClassDefinition
                 {
+                    ParentClassId = parentClassId,
                     Id = classId,
                     Name = className,
                     Description = $"Document class imported from Brainware: {className}",
@@ -195,6 +239,14 @@ namespace BrainwareToIdpConverter.Converters
 
                 Logger.Verbose($"Created IDP class definition: {className} (ID: {classId})");
             }
+        }
+
+        private BrainwareClassNode GetRootAncestor(BrainwareClassNode node)
+        {
+            var current = node;
+            while (current.Parent != null)
+                current = current.Parent;
+            return current;
         }
 
         private string GetNextColorCode()

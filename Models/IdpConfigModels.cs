@@ -100,6 +100,9 @@ namespace BrainwareToIdpConverter.Models
     // Step 5: Document class definition
     public class DocumentClassDefinition
     {
+        [JsonPropertyName("parentClassId")]
+        public string ParentClassId { get; set; }
+
         [JsonPropertyName("id")]
         public string Id { get; set; }
 
